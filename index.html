@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TON Mining Mini App</title>
+<style>
+  /* Reset */
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0; padding: 20px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #fff;
+    color: #111;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+  h1 {
+    margin-bottom: 0.2em;
+  }
+  .wallet {
+    background: #f9f9f9;
+    border: 1px solid #ddd;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin: 0.5em 0 1.5em;
+    font-family: monospace;
+    user-select: all;
+    max-width: 100%;
+    word-break: break-word;
+  }
+  .mining-container {
+    position: relative;
+    margin-bottom: 2em;
+  }
+  #mineBtn {
+    background: #fff;
+    border: 2px solid #0a84ff;
+    color: #0a84ff;
+    font-weight: 600;
+    font-size: 1.2rem;
+    padding: 14px 48px;
+    border-radius: 14px;
+    cursor: pointer;
+    user-select: none;
+    overflow: visible;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease,
+      box-shadow 0.3s ease;
+    position: relative;
+    z-index: 1;
+  }
+  #mineBtn:hover {
+    background: #0a84ff;
+    color: #fff;
+    box-shadow: 0 0 12px #0a84ffaa;
+  }
+  #mineBtn:active {
+    transform: scale(0.95);
+  }
+  #rewardDisplay {
+    margin-top: 12px;
+    font-weight: 600;
+    font-size: 1.3rem;
+    min-height: 1.5em;
+    color: #0a84ff;
+  }
+  /* Flying coin animation */
+  .coin {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    background: url('https://ton.org/wp-content/uploads/2020/06/logo-icon.svg') no-repeat center/contain;
+    pointer-events: none;
+    opacity: 0.9;
+    animation-timing-function: ease-out;
+  }
+  /* Referral & withdraw */
+  .info-block {
+    max-width: 360px;
+    text-align: center;
+    margin-top: 1.5em;
+    font-size: 0.95rem;
+    color: #333;
+  }
+  .link-button {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 8px 20px;
+    background: #0a84ff;
+    color: white;
+    border-radius: 12px;
+    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.3s ease;
+  }
+  .link-button:hover {
+    background: #005fcc;
+  }
+</style>
+</head>
+<body>
+
+<h1>TON Mining Mini App</h1>
+
+<div class="wallet" title="Copy your TON wallet address">
+  Wallet Address:<br />
+  <strong>UQA0W8fGWIusQmHYkuoTxvqFxvuonLOY7-g0erW-pH_QnPsY</strong>
+</div>
+
+<div class="mining-container">
+  <button id="mineBtn" aria-label="Start mining TON">Mine TON</button>
+  <div id="rewardDisplay" aria-live="polite" aria-atomic="true"></div>
+</div>
+
+<div class="info-block">
+  <div>
+    Share your referral link to earn <strong>+0.1 TON</strong> per friend!
+  </div>
+  <a
+    id="referralLink"
+    href="#"
+    class="link-button"
+    target="_blank"
+    rel="noopener noreferrer"
+    >Share Referral Link</a
+  >
+</div>
+
+<div class="info-block">
+  <div>
+    Want to withdraw your earnings? <br />
+    Contact support via our Telegram channel:
+    <br />
+    <a href="https://t.me/YourChannel" target="_blank" rel="noopener noreferrer"
+      >@YourChannel</a
+    >
+  </div>
+</div>
+
+<script>
+  const mineBtn = document.getElementById('mineBtn');
+  const rewardDisplay = document.getElementById('rewardDisplay');
+  const referralLink = document.getElementById('referralLink');
+
+  const TON_WALLET = 'UQA0W8fGWIusQmHYkuoTxvqFxvuonLOY7-g0erW-pH_QnPsY';
+  const REFERRAL_CODE = getReferralCode();
+  const REWARD_PER_CLICK = 0.002;
+  const REFERRAL_REWARD = 0.1;
+
+  let totalReward = 0;
+  let referralRewardGiven = false;
+
+  // Build referral link URL for sharing
+  referralLink.href = `https://t.me/YourBot?start=ref_${REFERRAL_CODE}`;
+
+  function getReferralCode() {
+    // Parse URL param ?start=ref_xxx
+    const urlParams = new URLSearchParams(window.location.search);
+    const startParam = urlParams.get('start');
+    if (startParam && startParam.startsWith('ref_')) {
+      return startParam.slice(4);
+    }
+    // Default fallback referral code (your username or ID)
+    return 'Armen123';
+  }
+
+  function createFlyingCoin(x, y) {
+    const coin = document.createElement('div');
+    coin.classList.add('coin');
+    coin.style.left = `${x - 16}px`;
+    coin.style.top = `${y - 16}px`;
+    document.body.appendChild(coin);
+
+    const target = rewardDisplay.getBoundingClientRect();
+
+    const deltaX = target.left + target.width / 2 - x;
+    const deltaY = target.top + target.height / 2 - y;
+
+    coin.animate(
+      [
+        { transform: 'translate(0, 0) scale(1)', opacity: 0.9 },
+        { transform: `translate(${deltaX}px, ${deltaY}px) scale(0.3)`, opacity: 0 }
+      ],
+      { duration: 1200, easing: 'ease-in-out' }
+    ).onfinish = () => coin.remove();
+  }
+
+  mineBtn.addEventListener('click', (e) => {
+    const rect = mineBtn.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+
+    // Create several flying coins for cool effect
+    for (let i = 0; i < 6; i++) {
+      setTimeout(() => createFlyingCoin(x + (Math.random() - 0.5) * 60, y + (Math.random() - 0.5) * 60), i * 100);
+    }
+
+    // Update total reward
+    totalReward += REWARD_PER_CLICK;
+    rewardDisplay.textContent = `+${totalReward.toFixed(3)} TON`;
+
+    // Show referral reward message first time only
+    if (!referralRewardGiven && REFERRAL_CODE !== 'Armen123') {
+      referralRewardGiven = true;
+      alert(`Welcome! You were referred by ${REFERRAL_CODE}. They earn +${REFERRAL_REWARD} TON!`);
+    }
+  });
+</script>
+
+</body>
+</html>
